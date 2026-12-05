@@ -36,7 +36,7 @@ class Program
 	}
 	static void Main(string[] args) 
 	{
-		const string ver = "0.1.0";
+		const string ver = "0.1.1";
 		const string schema_head = $"# \nschema: \n\tschema_id: gwoyeu \n\tname: 國語羅馬字 \n\tversion: \"{ver}\" \n\tauthor: \n\t\t- l <louishco303@gmail.com> \n\tdescription: 依全字庫資料與十九年十二月初版之上海商務印書館《國語羅馬字》所製。";
 		const string dict_head = $"# ---至...為 YAML\n---\nname: gwoyeu\nversion: \"{ver}\"\nsort: by_weight\nuse_preset_vocabulary: true\n...";
 		const string schema_engine = """
