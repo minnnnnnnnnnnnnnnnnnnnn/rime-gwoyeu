@@ -31,3 +31,5 @@ engine:                    # 輸入引擎設定，即掛接組件的「處方」
     - uniquifier           # ※ 過濾重複的候選字，有可能來自繁簡轉換
 translator: 
   dictionary: gwoyeu 
+punctuator: 
+  import_preset: default
