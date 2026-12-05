@@ -2,7 +2,7 @@
 schema: 
   schema_id: gwoyeu 
   name: 國語羅馬字 
-  version: "0.1.0" 
+  version: "0.1.1" 
   author: 
     - l <louishco303@gmail.com> 
   description: 依全字庫資料與十九年十二月初版之上海商務印書館《國語羅馬字》所製。
