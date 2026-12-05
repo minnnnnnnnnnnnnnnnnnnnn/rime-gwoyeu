@@ -65,6 +65,10 @@ class Program
 			    - uniquifier           # ※ 過濾重複的候選字，有可能來自繁簡轉換
 			""" ; 
 		const string schema_dict = "translator: \n  dictionary: gwoyeu " ; 
+		const string shema_punct = """
+			punctuator: 
+			  import_preset: default
+			""";
 		string ph = File.ReadAllText("ph.txt");
 		string u0 = File.ReadAllText("bmp.txt");
 		string u2 = File.ReadAllText("2.txt");
@@ -219,6 +223,7 @@ class Program
 			sc.WriteLine(schema_head.Replace("\t", "  ")); 
 			sc.WriteLine(schema_engine); 
 			sc.WriteLine(schema_dict); 
+			sc.WriteLine(schema_punct); 
 		}
 		using StreamWriter di = File.CreateText("../gwoyeu.dict.yaml");
 		{
