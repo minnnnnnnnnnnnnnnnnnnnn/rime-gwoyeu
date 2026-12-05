@@ -65,7 +65,7 @@ class Program
 			    - uniquifier           # ※ 過濾重複的候選字，有可能來自繁簡轉換
 			""" ; 
 		const string schema_dict = "translator: \n  dictionary: gwoyeu " ; 
-		const string shema_punct = """
+		const string schema_punct = """
 			punctuator: 
 			  import_preset: default
 			""";
