@@ -389,6 +389,7 @@ int main()
             "  alphabet: abcdefghijklmnopqrstuvwxyz[];',.";
     constexpr const char *dict_punct = "，\t,\n"
             "。\t.\n"
+            "：\t..\n"
             "？\ts.\n"
             "！\tc.\n"
             "！\tv.\n"
