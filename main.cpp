@@ -5,6 +5,7 @@
 #include <thread>
 #include <fstream>
 #include <functional>
+#include <unordered_map>
 
 #define VERSION "0.1.1"
 
@@ -186,18 +187,22 @@ namespace
     {
         std::ifstream bpm;
         bpm.open("src/bpmf.txt");
-        std::streampos init = bpm.tellg();
+        struct rsp_s { std::regex r; std::string s;};
+        std::array<rsp_s, 50> rsp;
+        int i = 0 ;
         std::string a;
-        std::ranges::for_each(pa, [&a, &bpm, init](B &pp)
+        while (std::getline(bpm, a))
+        {
+            if (a.empty()) continue;
+            rsp[i] = rsp_s{ .r = std::regex(a.substr(0, a.find('\t'))), .s = a.substr(a.find('\t') + 1) };
+            ++i;
+        }
+        std::ranges::for_each(pa, [&rsp](B &pp)
         {
             pp.gw = pp.be;
-            bpm.clear();
-            bpm.seekg(init);
-            while (std::getline(bpm, a))
+            for (const auto &[r, s] : rsp)
             {
-                if (a.empty()) continue;
-                const std::regex r(a.substr(0, a.find('\t')));
-                pp.gw = std::regex_replace(pp.gw, r, a.substr(a.find('\t') + 1));
+                pp.gw = std::regex_replace(pp.gw, r, s);
             }
         });
     }
@@ -232,10 +237,6 @@ namespace
             {
                 it->second->uni = std::stoi(a.substr(a.find('\t') + 1), nullptr, 16);
             }
-            // std::ranges::for_each(v, [&a, &aa](W &vv)
-            // {
-            //     if (vv.cns == aa) vv.uni = std::stoi(a.substr(a.find('\t') + 1), nullptr, 16);
-            // });
         }
     }
 
@@ -253,10 +254,6 @@ namespace
             {
                 it->second->uni = std::stoi(a.substr(a.find('\t') + 1), nullptr, 16);
             }
-            // std::ranges::for_each(v, [&a, &aa](W &vv)
-            // {
-            //     if (vv.cns == aa) vv.uni = std::stoi(a.substr(a.find('\t') + 1), nullptr, 16);
-            // });
         }
     }
 
@@ -274,10 +271,6 @@ namespace
             {
                 it->second->uni = std::stoi(a.substr(a.find('\t') + 1), nullptr, 16);
             }
-            // std::ranges::for_each(v, [&a, &aa](W &vv)
-            // {
-            //     if (vv.cns == aa) vv.uni = std::stoi(a.substr(a.find('\t') + 1), nullptr, 16);
-            // });
         }
     }
 
@@ -295,10 +288,6 @@ namespace
             {
                 it->second->uni = std::stoi(a.substr(a.find('\t') + 1), nullptr, 16);
             }
-            // std::ranges::for_each(v, [&a, &aa](W &vv)
-            // {
-            //     if (vv.cns == aa) vv.uni = std::stoi(a.substr(a.find('\t') + 1), nullptr, 16);
-            // });
         }
     }
 
