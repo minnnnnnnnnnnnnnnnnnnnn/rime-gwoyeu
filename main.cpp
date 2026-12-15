@@ -8,7 +8,7 @@
 #include <functional>
 #include <unordered_map>
 
-#define VERSION "0.1.1"
+#define VERSION "0.1.2"
 
 namespace
 {
@@ -45,7 +45,7 @@ namespace
             std::smatch sm;
             const std::size_t fvp = gw.find_first_of("aeiouy");
             const std::string_view s(gw.c_str(), fvp);
-            const std::string& y(gw.c_str() + fvp);
+            const std::string y(gw.c_str() + fvp);
             switch (to)
             {
                 case 1:
@@ -60,11 +60,11 @@ namespace
                     else gw = std::regex_replace(gw, std::regex("([aeiouy])([^aeiouy]*$)"), "$1r$2");
                     break;
                 case 3:
-                    std::regex_search(gw, sm, std::regex("[aeiouy]+"));
-                    if (sm.length() == 1) gw = std::regex_replace(gw, std::regex("[aeiouy]"), "$&$&");
-                    else if (y == "ei" || y == "ou" || y == "ie" || y == "uo")
-                        gw = std::regex_replace(
-                            gw, std::regex("[eo]"), "$&$&");
+                    if (gw.find_first_of("aeiouy") != std::string::npos && gw.find_first_of("aeiouy") == gw.find_last_of("aeiouy")) gw = std::regex_replace(gw, std::regex("[aeiouy]"), "$&$&");
+                    else if (y == "ei" || y == "ie" )
+                        gw = gw.insert(gw.find('e'), "e");
+                    else if (y == "ou" || y == "uo")
+                        gw = gw.insert(gw.find('o'), "o");
                     else if (y[0] == 'i') gw = gw.replace(gw.find('i'), 1, "e");
                     else if (y[0] == 'u') gw = gw.replace(gw.find('u'), 1, "o");
                     else
@@ -85,7 +85,7 @@ namespace
                     }
                     break;
                 case 4:
-                    if (y.length() > 1 && y != "iu" && std::regex_search(y.data(), std::regex("((i|u|n|g|l)$)")))
+                    if (y.length() > 1 && y != "iu")
                     {
                         switch (y.back())
                         {
@@ -110,15 +110,14 @@ namespace
                         }
                     }
                     else gw += 'h';
-                    std::regex_search(y, sm, std::regex("[aeiouy]+"));
                     if (s.empty() && y[0] == 'i')
                     {
-                        if (sm.length() > 1) gw = gw.replace(0, 1, "y");
+                        if (y.find_first_of("aeiouy") < y.find_last_of("aeiouy")) gw = gw.replace(0, 1, "y");
                         else gw = 'y' + gw;
                     }
                     if (s.empty() && y[0] == 'u')
                     {
-                        if (sm.length() > 1) gw = gw.replace(0, 1, "w");
+                        if (y.find_first_of("aeiouy") < y.find_last_of("aeiouy")) gw = gw.replace(0, 1, "w");
                         else gw = 'w' + gw;
                     }
                     break;
@@ -364,7 +363,7 @@ int main()
             "    - recognizer           # ※ 與 matcher 搭配，處理符合特定規則的輸入碼，如網址、反查等\n"
             "    - key_binder           # ※ 在特定條件下將按鍵綁定到其他按鍵，如重定義逗號、句號爲候選翻頁鍵\n"
             "    - speller              # ※ 拼寫處理器，接受字符按鍵，編輯輸入碼\n"
-            "    - punctuator           # ※ 句讀處理器，將單個字符按鍵直接映射爲文字符號\n"
+            "#    - punctuator           # ※ 句讀處理器，將單個字符按鍵直接映射爲文字符號\n"
             "    - selector             # ※ 選字處理器，處理數字選字鍵、上、下候選定位、換頁鍵\n"
             "    - navigator            # ※ 處理輸入欄內的光標移動鍵\n"
             "    - fluid_editor         # ※ 句式編輯器，用於以空格斷詞、回車上屏的【注音】、【語句流】等輸入方案，替換 express_editor，也可以寫作 fluency_editor\n"
@@ -372,7 +371,7 @@ int main()
             "    - ascii_segmentor      # ※ 標識西文段落\n"
             "    - matcher              # ※ 標識符合特定規則的段落，如網址、反查等\n"
             "    - abc_segmentor        # ※ 標識常規的文字段落\n"
-            "    - punct_segmentor      # ※ 標識句讀段落\n"
+            "#    - punct_segmentor      # ※ 標識句讀段落\n"
             "    - fallback_segmentor   # ※ 標識其他未標識段落\n"
             "  translators:             # 三、這批組件翻譯特定類型的編碼段爲一組候選文字\n"
             "    - echo_translator      # ※ 沒有其他候選字時，回顯輸入碼\n"
@@ -385,6 +384,19 @@ int main()
     constexpr const char *schema_punct =
             "punctuator: \n"
             "  import_preset: default";
+    constexpr const char *schema_speller =
+            "speller: \n"
+            "  alphabet: abcdefghijklmnopqrstuvwxyz[];',.";
+    constexpr const char *dict_punct = "，\t,\n"
+            "。\t.\n"
+            "？\ts.\n"
+            "！\tc.\n"
+            "！\tv.\n"
+            "．\t,.\n"
+            "；\t.,\n"
+            "「\t,,\n"
+            "」\t,v\n"
+    ;
     v.reserve(72500);
     std::thread p1(rp1);
     std::thread ph(rph);
@@ -412,11 +424,13 @@ int main()
         std::println(gs, schema_head, VERSION);
         std::println(gs, schema_engine);
         std::println(gs, schema_dict);
-        std::println(gs, schema_punct);
+        std::println(gs, schema_speller);
+        // std::println(gs, schema_punct);
     }
     if (std::FILE *gd{std::fopen("gwoyeu.dict.yaml", "w")})
     {
         std::println(gd, dict_head, VERSION);
+        std::println(gd, dict_punct);
         for (const W &vv: v)
         {
             std::println(gd, "{}\t{}", vv.c, vv.pho);
