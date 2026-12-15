@@ -4,6 +4,7 @@
 #include <vector>
 #include <thread>
 #include <fstream>
+#include <charconv>
 #include <functional>
 #include <unordered_map>
 
@@ -15,8 +16,9 @@ namespace
     {
         CNS(std::string_view s)
         {
-            a = std::stoi(s.substr(0, s.find('-')).data());
-            b = std::stoi(s.substr(s.find('-') + 1).data(), nullptr, 16);
+            const size_t pos = s.find('-');
+            std::from_chars(s.cbegin(), s.cbegin() + pos, a);
+            std::from_chars(s.cbegin() + pos + 1, s.cend(), b, 16);
         }
 
         int a = -1, b = -1;
@@ -40,12 +42,10 @@ namespace
     {
         void trans_to() // transform gw to correct tone
         {
-            static const std::regex ss("^[^aeiouy]*(?=[aeiouy])"), yy("[aeiouy].*");
             std::smatch sm;
-            std::regex_search(gw, sm, ss);
-            const std::string s(sm[0]);
-            std::regex_search(gw, sm, yy);
-            const std::string y(sm[0]);
+            const std::size_t fvp = gw.find_first_of("aeiouy");
+            const std::string_view s(gw.c_str(), fvp);
+            const std::string& y(gw.c_str() + fvp);
             switch (to)
             {
                 case 1:
@@ -85,7 +85,7 @@ namespace
                     }
                     break;
                 case 4:
-                    if (y.length() > 1 && y != "iu" && std::regex_search(y, std::regex("((i|u|n|g|l)$)")))
+                    if (y.length() > 1 && y != "iu" && std::regex_search(y.data(), std::regex("((i|u|n|g|l)$)")))
                     {
                         switch (y.back())
                         {
