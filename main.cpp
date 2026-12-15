@@ -7,6 +7,7 @@
 #include <functional>
 
 #define VERSION "0.1.1"
+
 namespace
 {
     struct CNS
@@ -19,17 +20,26 @@ namespace
 
         int a = -1, b = -1;
 
-        bool operator==(const CNS &other) const
+        bool operator==(const CNS &other) const noexcept
         {
             return a == other.a && b == other.b;
         }
+
+        struct Hash
+        {
+            std::size_t operator()(const CNS &cns) const noexcept
+            {
+                const std::uint64_t combined = (static_cast<std::uint64_t>(cns.a) << 32) | static_cast<std::uint32_t>(cns.b);
+                return std::hash<std::uint64_t>{}(combined);
+            }
+        };
     };
 
     struct B
     {
         void trans_to() // transform gw to correct tone
         {
-            const std::regex ss("^[^aeiouy]*(?=[aeiouy])"), yy("[aeiouy].*");
+            static const std::regex ss("^[^aeiouy]*(?=[aeiouy])"), yy("[aeiouy].*");
             std::smatch sm;
             std::regex_search(gw, sm, ss);
             const std::string s(sm[0]);
@@ -51,8 +61,9 @@ namespace
                 case 3:
                     std::regex_search(gw, sm, std::regex("[aeiouy]+"));
                     if (sm.length() == 1) gw = std::regex_replace(gw, std::regex("[aeiouy]"), "$&$&");
-                    else if (y == "ei" || y == "ou" || y == "ie" || y == "uo") gw = std::regex_replace(
-                                                                                   gw, std::regex("[eo]"), "$&$&");
+                    else if (y == "ei" || y == "ou" || y == "ie" || y == "uo")
+                        gw = std::regex_replace(
+                            gw, std::regex("[eo]"), "$&$&");
                     else if (y[0] == 'i') gw = gw.replace(gw.find('i'), 1, "e");
                     else if (y[0] == 'u') gw = gw.replace(gw.find('u'), 1, "o");
                     else
@@ -96,7 +107,8 @@ namespace
                                 gw += 'h';
                                 break;
                         }
-                    } else gw += 'h';
+                    }
+                    else gw += 'h';
                     std::regex_search(y, sm, std::regex("[aeiouy]+"));
                     if (s.empty() && y[0] == 'i')
                     {
@@ -122,7 +134,8 @@ namespace
     struct W
     {
         W(const std::string_view cc, const std::string_view cn, const int un,
-          const std::string_view ph) : c(cc), cns(cn), uni(un), pho(ph)
+          const std::string_view ph)
+            : c(cc), cns(cn), uni(un), pho(ph)
         {
         }
 
@@ -140,20 +153,20 @@ namespace
             }
             else if (uni < 0x0800)
             {
-                c += static_cast<char>((uni >> 6 ) & 0x1f | 0xc0);
+                c += static_cast<char>((uni >> 6) & 0x1f | 0xc0);
                 c += static_cast<char>(uni & 0x3f | 0x80);
             }
             else if (uni < 0x10000)
             {
                 c += static_cast<char>((uni >> 12) & 0x0f | 0xe0);
-                c += static_cast<char>((uni >> 6 ) & 0x3f | 0x80);
+                c += static_cast<char>((uni >> 6) & 0x3f | 0x80);
                 c += static_cast<char>(uni & 0x3f | 0x80);
             }
             else if (uni < 0x110000)
             {
                 c += static_cast<char>((uni >> 18) & 0x07 | 0xf0);
                 c += static_cast<char>((uni >> 12) & 0x3f | 0x80);
-                c += static_cast<char>((uni >> 6 ) & 0x3f | 0x80);
+                c += static_cast<char>((uni >> 6) & 0x3f | 0x80);
                 c += static_cast<char>(uni & 0x3f | 0x80);
             }
             else std::println(stderr, "invalid unicode: {:X}", uni);
@@ -167,6 +180,7 @@ namespace
 
     std::vector<W> v;
     std::array<B, 1500> pa;
+    std::unordered_multimap<CNS, W *, CNS::Hash> cm;
 
     void rbp()
     {
@@ -198,6 +212,10 @@ namespace
             if (a.empty()) continue;
             v.emplace_back("", a.substr(0, a.find('\t')), 0, a.substr(a.find('\t') + 1));
         }
+        for (auto &vv: v)
+        {
+            cm.insert({vv.cns, &vv});
+        }
     }
 
     void ru0()
@@ -209,10 +227,15 @@ namespace
         {
             if (a.empty()) continue;
             CNS aa(a.substr(0, a.find('\t')));
-            std::ranges::for_each(v, [&a, &aa](W &vv)
+            auto [er1, er2] = cm.equal_range(aa);
+            for (auto it = er1; it != er2; ++it)
             {
-                if (vv.cns == aa) vv.uni = std::stoi(a.substr(a.find('\t') + 1), nullptr, 16);
-            });
+                it->second->uni = std::stoi(a.substr(a.find('\t') + 1), nullptr, 16);
+            }
+            // std::ranges::for_each(v, [&a, &aa](W &vv)
+            // {
+            //     if (vv.cns == aa) vv.uni = std::stoi(a.substr(a.find('\t') + 1), nullptr, 16);
+            // });
         }
     }
 
@@ -225,10 +248,15 @@ namespace
         {
             if (a.empty()) continue;
             CNS aa(a.substr(0, a.find('\t')));
-            std::ranges::for_each(v, [&a, &aa](W &vv)
+            auto [er1, er2] = cm.equal_range(aa);
+            for (auto it = er1; it != er2; ++it)
             {
-                if (vv.cns == aa) vv.uni = std::stoi(a.substr(a.find('\t') + 1), nullptr, 16);
-            });
+                it->second->uni = std::stoi(a.substr(a.find('\t') + 1), nullptr, 16);
+            }
+            // std::ranges::for_each(v, [&a, &aa](W &vv)
+            // {
+            //     if (vv.cns == aa) vv.uni = std::stoi(a.substr(a.find('\t') + 1), nullptr, 16);
+            // });
         }
     }
 
@@ -241,10 +269,15 @@ namespace
         {
             if (a.empty()) continue;
             CNS aa(a.substr(0, a.find('\t')));
-            std::ranges::for_each(v, [&a, &aa](W &vv)
+            auto [er1, er2] = cm.equal_range(aa);
+            for (auto it = er1; it != er2; ++it)
             {
-                if (vv.cns == aa) vv.uni = std::stoi(a.substr(a.find('\t') + 1), nullptr, 16);
-            });
+                it->second->uni = std::stoi(a.substr(a.find('\t') + 1), nullptr, 16);
+            }
+            // std::ranges::for_each(v, [&a, &aa](W &vv)
+            // {
+            //     if (vv.cns == aa) vv.uni = std::stoi(a.substr(a.find('\t') + 1), nullptr, 16);
+            // });
         }
     }
 
@@ -257,10 +290,15 @@ namespace
         {
             if (a.empty()) continue;
             CNS aa(a.substr(0, a.find('\t')));
-            std::ranges::for_each(v, [&a, &aa](W &vv)
+            auto [er1, er2] = cm.equal_range(aa);
+            for (auto it = er1; it != er2; ++it)
             {
-                if (vv.cns == aa) vv.uni = std::stoi(a.substr(a.find('\t') + 1), nullptr, 16);
-            });
+                it->second->uni = std::stoi(a.substr(a.find('\t') + 1), nullptr, 16);
+            }
+            // std::ranges::for_each(v, [&a, &aa](W &vv)
+            // {
+            //     if (vv.cns == aa) vv.uni = std::stoi(a.substr(a.find('\t') + 1), nullptr, 16);
+            // });
         }
     }
 
@@ -297,7 +335,8 @@ namespace
                 else if (vv.pho.starts_with("˙"))
                 {
                     if (bb.to == 5 && vv.pho.subview(2) == bb.be) vv.pho = bb.gw;
-                } else if (bb.to > 1 && bb.to < 5)
+                }
+                else if (bb.to > 1 && bb.to < 5)
                 {
                     if (vv.pho.subview(0, vv.pho.size() - 2) == bb.be)
                     {
@@ -307,7 +346,7 @@ namespace
                                 {"ˇ", 3},
                                 {"ˋ", 4},
                             });
-                        if (const auto to = tone.find( vv.pho.subview(vv.pho.size() - 2) );to != tone.end() && to->second == bb.to)
+                        if (const auto to = tone.find(vv.pho.subview(vv.pho.size() - 2)); to != tone.end() && to->second == bb.to)
                         {
                             vv.pho = bb.gw;
                         }
@@ -321,42 +360,42 @@ namespace
 int main()
 {
     constexpr const char *schema_head = "# \n"
-        "schema: \n"
-        "  schema_id: gwoyeu \n"
-        "  name: 國語羅馬字 \n"
-        "  version: \"{}\" \n"
-        "  author: \n"
-        "    - l <louishco303@gmail.com> \n"
-        "  description: 依全字庫資料與十九年十二月初版之上海商務印書館《國語羅馬字》所製。";
+            "schema: \n"
+            "  schema_id: gwoyeu \n"
+            "  name: 國語羅馬字 \n"
+            "  version: \"{}\" \n"
+            "  author: \n"
+            "    - l <louishco303@gmail.com> \n"
+            "  description: 依全字庫資料與十九年十二月初版之上海商務印書館《國語羅馬字》所製。";
     constexpr const char *dict_head = "# ---至...為 YAML\n---\nname: gwoyeu\nversion: \"{}\"\nsort: by_weight\nuse_preset_vocabulary: true\n...";
     constexpr const char *schema_engine =
-        "engine:                    # 輸入引擎設定，即掛接組件的「處方」\n"
-        "  processors:              # 一、這批組件處理各類按鍵消息\n"
-        "    - ascii_composer       # ※ 處理西文模式及中西文切換\n"
-        "    - recognizer           # ※ 與 matcher 搭配，處理符合特定規則的輸入碼，如網址、反查等\n"
-        "    - key_binder           # ※ 在特定條件下將按鍵綁定到其他按鍵，如重定義逗號、句號爲候選翻頁鍵\n"
-        "    - speller              # ※ 拼寫處理器，接受字符按鍵，編輯輸入碼\n"
-        "    - punctuator           # ※ 句讀處理器，將單個字符按鍵直接映射爲文字符號\n"
-        "    - selector             # ※ 選字處理器，處理數字選字鍵、上、下候選定位、換頁鍵\n"
-        "    - navigator            # ※ 處理輸入欄內的光標移動鍵\n"
-        "    - fluid_editor         # ※ 句式編輯器，用於以空格斷詞、回車上屏的【注音】、【語句流】等輸入方案，替換 express_editor，也可以寫作 fluency_editor\n"
-        "  segmentors:              # 二、這批組件識別不同內容類型，將輸入碼分段\n"
-        "    - ascii_segmentor      # ※ 標識西文段落\n"
-        "    - matcher              # ※ 標識符合特定規則的段落，如網址、反查等\n"
-        "    - abc_segmentor        # ※ 標識常規的文字段落\n"
-        "    - punct_segmentor      # ※ 標識句讀段落\n"
-        "    - fallback_segmentor   # ※ 標識其他未標識段落\n"
-        "  translators:             # 三、這批組件翻譯特定類型的編碼段爲一組候選文字\n"
-        "    - echo_translator      # ※ 沒有其他候選字時，回顯輸入碼\n"
-        "    - punct_translator     # ※ 轉換標點符號\n"
-        "    - script_translator    # ※ 腳本翻譯器，用於拼音等基於音節表的輸入方案\n"
-        "  filters:                 # 四、這批組件過濾翻譯的結果\n"
-        "    - simplifier           # ※ 繁簡轉換\n"
-        "    - uniquifier           # ※ 過濾重複的候選字，有可能來自繁簡轉換 ";
-    constexpr const char *schema_dict = "translator: \n  dictionary: gwoyeu " ;
+            "engine:                    # 輸入引擎設定，即掛接組件的「處方」\n"
+            "  processors:              # 一、這批組件處理各類按鍵消息\n"
+            "    - ascii_composer       # ※ 處理西文模式及中西文切換\n"
+            "    - recognizer           # ※ 與 matcher 搭配，處理符合特定規則的輸入碼，如網址、反查等\n"
+            "    - key_binder           # ※ 在特定條件下將按鍵綁定到其他按鍵，如重定義逗號、句號爲候選翻頁鍵\n"
+            "    - speller              # ※ 拼寫處理器，接受字符按鍵，編輯輸入碼\n"
+            "    - punctuator           # ※ 句讀處理器，將單個字符按鍵直接映射爲文字符號\n"
+            "    - selector             # ※ 選字處理器，處理數字選字鍵、上、下候選定位、換頁鍵\n"
+            "    - navigator            # ※ 處理輸入欄內的光標移動鍵\n"
+            "    - fluid_editor         # ※ 句式編輯器，用於以空格斷詞、回車上屏的【注音】、【語句流】等輸入方案，替換 express_editor，也可以寫作 fluency_editor\n"
+            "  segmentors:              # 二、這批組件識別不同內容類型，將輸入碼分段\n"
+            "    - ascii_segmentor      # ※ 標識西文段落\n"
+            "    - matcher              # ※ 標識符合特定規則的段落，如網址、反查等\n"
+            "    - abc_segmentor        # ※ 標識常規的文字段落\n"
+            "    - punct_segmentor      # ※ 標識句讀段落\n"
+            "    - fallback_segmentor   # ※ 標識其他未標識段落\n"
+            "  translators:             # 三、這批組件翻譯特定類型的編碼段爲一組候選文字\n"
+            "    - echo_translator      # ※ 沒有其他候選字時，回顯輸入碼\n"
+            "    - punct_translator     # ※ 轉換標點符號\n"
+            "    - script_translator    # ※ 腳本翻譯器，用於拼音等基於音節表的輸入方案\n"
+            "  filters:                 # 四、這批組件過濾翻譯的結果\n"
+            "    - simplifier           # ※ 繁簡轉換\n"
+            "    - uniquifier           # ※ 過濾重複的候選字，有可能來自繁簡轉換 ";
+    constexpr const char *schema_dict = "translator: \n  dictionary: gwoyeu ";
     constexpr const char *schema_punct =
-        "punctuator: \n"
-        "  import_preset: default";
+            "punctuator: \n"
+            "  import_preset: default";
     v.reserve(72500);
     std::thread p1(rp1);
     std::thread ph(rph);
@@ -378,13 +417,7 @@ int main()
     }
     std::ranges::for_each(pat, [](auto &p) { p.join(); });
     sph();
-    std::vector<std::thread> wvt;
-    wvt.reserve(v.size());
-    for (auto & i : v)
-    {
-        wvt.emplace_back([&i] { i.set_c(); });
-    }
-    std::ranges::for_each(wvt, [](auto &p) { p.join(); });
+    std::ranges::for_each(v, [](W &vv) { vv.set_c(); });
     if (std::FILE *gs{std::fopen("gwoyeu.schema.yaml", "w")})
     {
         std::println(gs, schema_head, VERSION);
