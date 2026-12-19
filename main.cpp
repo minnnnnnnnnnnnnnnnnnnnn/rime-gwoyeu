@@ -347,15 +347,15 @@ namespace
 
 int main()
 {
-    constexpr const char *schema_head = "# \n"
+    constexpr const char *schema_head = "# Rime schema \n# encoding: utf-8 \n\n"
             "schema: \n"
             "  schema_id: gwoyeu \n"
             "  name: 國語羅馬字 \n"
             "  version: \"{}\" \n"
             "  author: \n"
             "    - l <louishco303@gmail.com> \n"
-            "  description: 依全字庫資料與十九年十二月初版之上海商務印書館《國語羅馬字》所製。";
-    constexpr const char *dict_head = "# ---至...為 YAML\n---\nname: gwoyeu\nversion: \"{}\"\nsort: by_weight\nuse_preset_vocabulary: true\n...";
+            "  description: 依全字庫資料與趙元任國語羅馬字所製。";
+    constexpr const char *dict_head = "# Rime dictionary \n# encoding: utf-8 \n# ---至...為 YAML\n---\nname: gwoyeu\nversion: \"{}\"\nsort: by_weight\nuse_preset_vocabulary: true\n...";
     constexpr const char *schema_engine =
             "engine:                    # 輸入引擎設定，即掛接組件的「處方」\n"
             "  processors:              # 一、這批組件處理各類按鍵消息\n"
@@ -375,7 +375,7 @@ int main()
             "    - fallback_segmentor   # ※ 標識其他未標識段落\n"
             "  translators:             # 三、這批組件翻譯特定類型的編碼段爲一組候選文字\n"
             "    - echo_translator      # ※ 沒有其他候選字時，回顯輸入碼\n"
-            "    - punct_translator     # ※ 轉換標點符號\n"
+            "#    - punct_translator     # ※ 轉換標點符號\n"
             "    - script_translator    # ※ 腳本翻譯器，用於拼音等基於音節表的輸入方案\n"
             "  filters:                 # 四、這批組件過濾翻譯的結果\n"
             "    - simplifier           # ※ 繁簡轉換\n"
@@ -386,13 +386,14 @@ int main()
             "  import_preset: default";
     constexpr const char *schema_speller =
             "speller: \n"
-            "  alphabet: abcdefghijklmnopqrstuvwxyz[];',.";
+            "  alphabet: abcdefghijklmnopqrstuvwxyz[];',.\n"
+            "  delimiter: \" \"";
     constexpr const char *dict_punct = "，\t,\n"
             "。\t.\n"
             "：\t..\n"
+            "、\t'\n"
             "？\ts.\n"
             "！\tc.\n"
-            "！\tv.\n"
             "¿\t.s\n"
             "¡\t.c\n"
             "¡\t.v\n"
