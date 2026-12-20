@@ -4,10 +4,10 @@
 schema: 
   schema_id: gwoyeu 
   name: 國語羅馬字 
-  version: "0.1.2" 
+  version: "0.1.3" 
   author: 
     - l <louishco303@gmail.com> 
-  description: 依全字庫資料與趙元任國語羅馬字所製。
+  description: 依全字庫資料（但刪除「和」字「ㄉㄨㄥ」音並新增「欸」字「˙ㄝ」音）與趙元任國語羅馬字所製。
 engine:                    # 輸入引擎設定，即掛接組件的「處方」
   processors:              # 一、這批組件處理各類按鍵消息
     - ascii_composer       # ※ 處理西文模式及中西文切換

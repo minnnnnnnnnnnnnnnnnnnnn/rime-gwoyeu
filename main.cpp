@@ -7,8 +7,11 @@
 #include <charconv>
 #include <functional>
 #include <unordered_map>
+#ifdef TIMER
+#include "timer.hpp"
+#endif
 
-#define VERSION "0.1.2"
+#define VERSION "0.1.3"
 
 namespace
 {
@@ -347,6 +350,9 @@ namespace
 
 int main()
 {
+#ifdef TIMER
+    const Timer timer;
+#endif
     constexpr const char *schema_head = "# Rime schema \n# encoding: utf-8 \n\n"
             "schema: \n"
             "  schema_id: gwoyeu \n"
@@ -354,7 +360,7 @@ int main()
             "  version: \"{}\" \n"
             "  author: \n"
             "    - l <louishco303@gmail.com> \n"
-            "  description: 依全字庫資料與趙元任國語羅馬字所製。";
+            "  description: 依全字庫資料（但刪除「和」字「ㄉㄨㄥ」音並新增「欸」字「˙ㄝ」音）與趙元任國語羅馬字所製。";
     constexpr const char *dict_head = "# Rime dictionary \n# encoding: utf-8 \n# ---至...為 YAML\n---\nname: gwoyeu\nversion: \"{}\"\nsort: by_weight\nuse_preset_vocabulary: true\n...";
     constexpr const char *schema_engine =
             "engine:                    # 輸入引擎設定，即掛接組件的「處方」\n"
@@ -427,12 +433,7 @@ int main()
     uf.join();
     p1.join();
     rbp();
-    std::array<std::thread, pa.size()> pat;
-    for (int i = 0; i < pa.size(); ++i)
-    {
-        pat[i] = std::thread([i] { pa[i].trans_to(); });
-    }
-    std::ranges::for_each(pat, [](auto &p) { p.join(); });
+    std::ranges::for_each(pa, [](auto &pp){pp.trans_to();});
     sph();
     std::ranges::for_each(v, [](W &vv) { vv.set_c(); });
     if (std::FILE *gs{std::fopen("gwoyeu.schema.yaml", "w")})
